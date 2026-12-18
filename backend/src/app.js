@@ -79,6 +79,7 @@ function healthPayload() {
     service: 'cogocity-backend',
     environment: config.nodeEnv,
     dm_email_backend_version: '2026-08-24b',
+    admin_email_update_version: '2026-12-18',
     time: new Date().toISOString(),
   };
 }
