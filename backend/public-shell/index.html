@@ -132,11 +132,17 @@
     .nav-links a[hidden]{display:none!important}
     .nav-links a.active,.nav-links a:hover{color:var(--color-text-main);text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--color-primary)}
     .nav-actions{display:flex;gap:10px;align-items:center}
+    .platform-pause-banner{
+      background:var(--color-primary);color:var(--color-text-main);border-bottom:1px solid #D6C100;
+      padding:13px 20px;text-align:center;font-weight:750;line-height:1.5
+    }
+    .platform-pause-banner strong{font-weight:900}
     .btn{
       border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none;
       display:inline-flex;align-items:center;justify-content:center;gap:6px
     }
     .btn:disabled,.btn[aria-disabled="true"]{opacity:.45;filter:saturate(.55);cursor:not-allowed;box-shadow:none;pointer-events:none}
+    .pill:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
     .btn-sm{padding:8px 12px;font-size:.88rem}
     .btn-blue{background:var(--color-primary);color:var(--color-text-main)}
     .btn-blue:hover{background:var(--color-primary-hover)}
@@ -1199,6 +1205,9 @@
     </div>
     <div class="nav-actions" id="nav-actions"></div>
   </nav>
+  <div class="platform-pause-banner" role="status" aria-live="polite">
+    <strong>CoGo City is currently on pause.</strong> Due to unforeseen circumstances, our platform is temporarily unavailable, and we are not accepting new job postings or applications. Thank you for your understanding and support.
+  </div>
   <main id="app" tabindex="-1"></main>
   <footer class="site-footer">
     <div class="footer-inner">
@@ -9488,57 +9497,17 @@ function runNotifAction(id){
 
 // ---------- Auth ----------
 function openLoginModal(tab='signin'){
-  const authTab = tab || 'signin';
-  let content = '';
-
-  if (authTab === 'signin') {
-    content = `
-      <div class="card form-card">
-        <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="email"></div>
-        ${renderPasswordField('Password', 'loginPassword', { placeholder:'password', autocomplete:'current-password' })}
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-blue" style="flex:1 1 240px" onclick="doLogin()">Sign In</button>
-          ${COGO_DEMO_MODE ? `<button class="btn btn-outline" style="flex:1 1 240px" onclick="resetDemoData()">Reset Demo Data</button>` : ''}
-        </div>
-        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="openPasswordResetModal()">Forgot Password?</button>
-          <button class="btn btn-outline btn-sm" onclick="openEmailVerificationResendModal()">Resend verification email</button>
-        </div>
-        ${COGO_DEMO_MODE ? `<div class="small muted" style="margin-top:10px">Reset restores local demo data for this browser.</div>` : ''}
-      </div>
-      <div style="height:14px"></div>
-      ${backendAuthEnabled() ? `
-        <div class="card form-card">
-          <div style="font-weight:800;margin-bottom:10px">Secure sign-in is active</div>
-          <div class="small muted">Use an account created through the signup flow. Passwords are verified by the backend.</div>
-        </div>
-      ` : COGO_DEMO_MODE ? `
-        <div class="card form-card">
-          <div style="font-weight:800;margin-bottom:10px">Local demo logins</div>
-          <div class="small muted" style="margin-bottom:12px">One tap signs you in instantly.</div>
-          <div class="grid" style="grid-template-columns:1fr;gap:10px">
-            <button class="btn btn-outline" onclick="quickLogin('student.demo@example.invalid','demo-local-only')">Student demo</button>
-            <button class="btn btn-outline" onclick="quickLogin('employer.demo@example.invalid','demo-local-only')">Employer demo</button>
-            <button class="btn btn-outline" onclick="quickLogin('neighbor.demo@example.invalid','demo-local-only')">Neighbor demo</button>
-            <button class="btn btn-outline" onclick="quickLogin('admin.demo@example.invalid','demo-local-only')">Admin demo</button>
-          </div>
-        </div>
-      ` : ''}
-    `;
-  } else if (authTab === 'student') {
-    return openStudentSignupWorkflow(1, { reset:true });
-  } else {
-    return openEmployerSignupWorkflow(authTab === 'neighbor' ? 'neighbor' : 'employer');
-  }
-
   openModal('Welcome to CoGo City', `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
-      <button class="pill ${authTab==='signin'?'active':''}" onclick="openLoginModal('signin')">Sign In</button>
-      <button class="pill ${authTab==='student'?'active':''}" onclick="openLoginModal('student')">Join as Student</button>
-      <button class="pill ${authTab==='employer'?'active':''}" onclick="openLoginModal('employer')">Join as Employer</button>
-      <button class="pill ${authTab==='neighbor'?'active':''}" onclick="openLoginModal('neighbor')">Join as Neighbor</button>
+      <button class="pill" type="button" disabled>Sign In</button>
+      <button class="pill" type="button" disabled>Join as Student</button>
+      <button class="pill" type="button" disabled>Join as Employer</button>
+      <button class="pill" type="button" disabled>Join as Neighbor</button>
     </div>
-    ${content}
+    <div class="card form-card">
+      <div style="font-weight:900;font-size:1.08rem;margin-bottom:8px">Sign in and signup are temporarily unavailable</div>
+      <div class="muted" style="line-height:1.55">CoGo City is currently on pause. New accounts and account sign-ins have been disabled. Thank you for your understanding and support.</div>
+    </div>
   `, '760px');
 }
 function fillLogin(email, password){

@@ -19,6 +19,8 @@ const router = express.Router();
 const US_ONLY_SIGNUP_MESSAGE = 'Thanks for your interest in CoGo City. At this moment, we can only support users and opportunities within the United States, but we hope to expand to other countries soon.';
 const DELETED_ACCOUNT_REACTIVATION_MESSAGE = 'This email is connected to a deleted CoGo City account. Please reset your password to reactivate your account.';
 const EMAIL_VERIFICATION_REQUIRED_MESSAGE = 'Please verify your email before signing in. Check your inbox for the CoGo City confirmation link.';
+const PLATFORM_AUTH_ENABLED = false;
+const PLATFORM_PAUSED_MESSAGE = 'CoGo City is currently on pause. Sign in and signup are temporarily unavailable.';
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const US_STATES = new Set([
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
@@ -567,6 +569,7 @@ function serializeUser(user, extras = {}) {
 }
 
 router.post('/register', async (req, res) => {
+  if (!PLATFORM_AUTH_ENABLED) return fail(res, 503, PLATFORM_PAUSED_MESSAGE);
   try {
     const payload = normalizeRegisterPayload(req.body || {});
     if (payload.role === 'admin') return fail(res, 403, 'Admin accounts cannot be created through public registration');
@@ -673,6 +676,7 @@ router.post('/register', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
+  if (!PLATFORM_AUTH_ENABLED) return fail(res, 503, PLATFORM_PAUSED_MESSAGE);
   try {
     const schema = z.object({ email: z.string().email(), password: z.string().min(1) });
     const payload = schema.parse(req.body || {});
