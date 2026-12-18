@@ -952,6 +952,15 @@
       border:1px solid rgba(255,255,255,.12);
     }
     .social-icon:hover{background:var(--color-link-hover)}
+    .admin-access-link{
+      display:inline-flex;
+      margin-top:12px;
+      color:#E5E7EB;
+      font-size:.88rem;
+      text-decoration:underline;
+      text-underline-offset:3px;
+    }
+    .admin-access-link:hover{color:#fff}
     .footer-bottom{
       max-width:1120px;
       margin:18px auto 0;
@@ -1222,6 +1231,7 @@
           <a class="social-icon" href="https://www.instagram.com/cogocity/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">IG</a>
           <a class="social-icon" href="https://www.linkedin.com/company/cogocity/?viewAsMember=true" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LI</a>
         </div>
+        <a class="admin-access-link" href="#/admin-access">Admin Access</a>
       </div>
       <div>
         <div class="footer-title">Main Pages</div>
@@ -9572,6 +9582,57 @@ function openLoginModal(tab='signin'){
     </div>
   `, '760px');
 }
+function renderAdminAccessPage(){
+  document.getElementById('app').innerHTML = `
+    <section class="container" style="max-width:560px;padding-top:46px;padding-bottom:64px">
+      <div class="card form-card">
+        <h1 style="margin:0 0 8px">Admin Access</h1>
+        <p class="muted" style="margin:0 0 22px;line-height:1.55">Sign in with your existing CoGo City administrator credentials.</p>
+        <label class="field">Email
+          <input id="adminLoginEmail" type="email" autocomplete="username" inputmode="email" required />
+        </label>
+        <label class="field">Password
+          <input id="adminLoginPassword" type="password" autocomplete="current-password" required onkeydown="if(event.key==='Enter')doAdminLogin()" />
+        </label>
+        <button class="btn btn-blue" type="button" style="width:100%;margin-top:8px" onclick="doAdminLogin()">Sign In</button>
+        <div id="adminLoginError" class="small" role="alert" style="display:none;color:#B42318;margin-top:12px"></div>
+      </div>
+    </section>
+  `;
+}
+async function doAdminLogin(){
+  const email = (document.getElementById('adminLoginEmail')?.value || '').trim().toLowerCase();
+  const password = document.getElementById('adminLoginPassword')?.value || '';
+  const errorBox = document.getElementById('adminLoginError');
+  if (!email || !password) {
+    errorBox.textContent = 'Enter your email address and password.';
+    errorBox.style.display = 'block';
+    return;
+  }
+  errorBox.style.display = 'none';
+  try {
+    const data = await backendAuthRequest('/auth/admin-login', {
+      method:'POST',
+      body:JSON.stringify({ email, password }),
+      retryOnAuthFailure:false
+    });
+    if (String(data.user?.role || '').toLowerCase() !== 'admin') throw new Error('Invalid admin credentials');
+    saveBackendAuthSession(data);
+    const users = getUsers();
+    const existing = users.find(u => String(u.email || '').toLowerCase() === email || u.backendUserId === data.user?.id);
+    const user = mapBackendUser(data.user, existing || { email });
+    user.lastLogin = new Date().toISOString();
+    saveUsers(existing ? users.map(u => (u.id === existing.id ? user : u)) : users.concat(user));
+    localStorage.removeItem('cogo_admin_impersonation');
+    setCurrentUser(user);
+    toast(`Welcome back, ${firstName(user.name)}!`);
+    location.hash = '#/dashboard';
+    renderPage();
+  } catch (error) {
+    errorBox.textContent = 'Invalid admin credentials. Please check your email and password.';
+    errorBox.style.display = 'block';
+  }
+}
 function fillLogin(email, password){
   document.getElementById('loginEmail').value = email;
   document.getElementById('loginPassword').value = password;
@@ -11731,7 +11792,8 @@ function renderPage(){
     renderNav();
     applySeoForCurrentRoute(route);
     let result;
-    if (route === '#/faq-safety-legal' || route.startsWith('#/faq-safety-legal#')) result = renderFaqSafetyLegalPage();
+    if (route === '#/admin-access') result = renderAdminAccessPage();
+    else if (route === '#/faq-safety-legal' || route.startsWith('#/faq-safety-legal#')) result = renderFaqSafetyLegalPage();
     else if (route === '#/about-us') result = renderAboutPage();
     else if (route === '#/how-it-works') result = renderHowItWorksPage();
     else if (route === '#/youth-labor-law-in-ca') result = renderStagingLegalPage('youth-labor-law-in-ca');

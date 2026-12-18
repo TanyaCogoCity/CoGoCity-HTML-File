@@ -724,6 +724,41 @@ router.post('/login', async (req, res) => {
   }
 });
 
+router.post('/admin-login', async (req, res) => {
+  try {
+    const schema = z.object({ email: z.string().email(), password: z.string().min(1) });
+    const payload = schema.parse(req.body || {});
+    const email = normalizeEmail(payload.email);
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { userProfile: true, studentProfiles: { where: { deletedAt: null }, include: { services: { where: { deletedAt: null } } } } },
+    });
+
+    // Use the same response for unknown and non-admin accounts so this endpoint
+    // does not reveal which email addresses have administrative privileges.
+    if (!user || user.role !== 'admin') return fail(res, 401, 'Invalid admin credentials');
+    if (user.deletedAt || user.status !== 'active') return fail(res, 401, 'Invalid admin credentials');
+
+    const valid = await comparePassword(payload.password, user.passwordHash);
+    if (!valid) return fail(res, 401, 'Invalid admin credentials');
+    if (!isEmailVerified(user)) {
+      return fail(res, 403, EMAIL_VERIFICATION_REQUIRED_MESSAGE, { code: 'email_not_verified', email: user.email });
+    }
+
+    await prisma.user.update({ where: { id: user.id }, data: { lastLogin: new Date() } });
+    await writeAuditLog({ userId: user.id, action: 'auth.admin_login', entityType: 'user', entityId: user.id });
+    const { accessToken, refreshToken } = await issueAuthSession(user);
+    const studentProfile = user.studentProfiles?.[0] || null;
+    return ok(res, {
+      user: serializeUser(user, { userProfile: user.userProfile, studentProfile, services: studentProfile?.services || [] }),
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+  } catch (error) {
+    return fail(res, 400, 'Please enter a valid email address and password.', error.message);
+  }
+});
+
 
 router.post('/email-verification/resend', async (req, res) => {
   try {
