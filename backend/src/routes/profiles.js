@@ -255,8 +255,13 @@ router.patch('/user-profile/me', requireAuth, async (req, res) => {
     if (payload.displayName !== undefined) userUpdates.displayName = String(payload.displayName || '').trim();
     if (emailChanging) {
       userUpdates.email = nextEmail;
-      userUpdates.emailVerifiedAt = null;
-      userUpdates.emailVerificationStatus = 'pending';
+      // Admins are already authenticated through the dedicated admin route.
+      // Keep their account verified when they update their own login email so
+      // the new address can be used immediately without locking them out.
+      if (req.user.role !== 'admin') {
+        userUpdates.emailVerifiedAt = null;
+        userUpdates.emailVerificationStatus = 'pending';
+      }
     }
     if (payload.phone !== undefined) userUpdates.phone = String(payload.phone || '').trim();
     if (payload.city !== undefined) userUpdates.city = String(payload.city || '').trim();
