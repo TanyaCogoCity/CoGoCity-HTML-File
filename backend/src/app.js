@@ -79,7 +79,7 @@ function healthPayload() {
     service: 'cogocity-backend',
     environment: config.nodeEnv,
     dm_email_backend_version: '2026-08-24b',
-    admin_email_update_version: '2026-12-18',
+    admin_email_update_version: '2026-12-18b',
     time: new Date().toISOString(),
   };
 }
@@ -97,6 +97,27 @@ app.get('/health/db', async (_req, res) => {
     res.json({ ok: true, database: 'connected', time: new Date().toISOString() });
   } catch (error) {
     res.status(503).json({ ok: false, database: 'unavailable', error: error.message });
+  }
+});
+
+app.get('/health/admin-email-update', async (_req, res) => {
+  const { prisma } = require('./lib/prisma');
+  try {
+    const [requestedAdmin, oldEmailAdmin] = await Promise.all([
+      prisma.user.count({
+        where: { email: 'tanya.lipovich@gmail.com', role: 'admin', deletedAt: null },
+      }),
+      prisma.user.count({
+        where: { email: 'tanya@cogocity.com', role: 'admin', deletedAt: null },
+      }),
+    ]);
+    res.json({
+      ok: requestedAdmin === 1 && oldEmailAdmin === 0,
+      admin_email_update: requestedAdmin === 1 && oldEmailAdmin === 0 ? 'complete' : 'pending',
+      time: new Date().toISOString(),
+    });
+  } catch (error) {
+    res.status(503).json({ ok: false, admin_email_update: 'unavailable' });
   }
 });
 
