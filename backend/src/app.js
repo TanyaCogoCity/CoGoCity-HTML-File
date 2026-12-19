@@ -100,7 +100,7 @@ app.get('/health/db', async (_req, res) => {
   }
 });
 
-app.get('/health/admin-email-update', async (_req, res) => {
+app.get(['/health/admin-email-update', '/api/health/admin-email-update'], async (_req, res) => {
   const { prisma } = require('./lib/prisma');
   try {
     const [requestedAdmin, oldEmailAdmin] = await Promise.all([
